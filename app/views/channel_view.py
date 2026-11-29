@@ -500,17 +500,19 @@ class ChannelView(tk.Frame):
         return parity.parity_encode(data, mode=parity.MODE_EVEN)
 
     def _encode_matrix(self, data):
-        side = math.ceil(math.sqrt(len(data)))
-        padding = side * side - len(data)
+        rows = 2
+        cols = max(1, math.ceil(len(data) / rows))
+        padding = rows * cols - len(data)
         response = matrix.matrix_encode(
-            data + "0" * padding, rows=side, cols=side, mode=matrix.MODE_EVEN,
+            data + "0" * padding, rows=rows, cols=cols, mode=matrix.MODE_EVEN,
         )
         response["padding"] = padding
+        response["rows"] = rows
+        response["cols"] = cols
+        width = cols + 1
         response["check_indices"] = {
-            row * (side + 1) + side for row in range(side + 1)
-        } | {
-            side * (side + 1) + column for column in range(side + 1)
-        }
+            row * width + cols for row in range(rows)
+        } | set(range(rows * width, (rows + 1) * width))
         return response
 
     def _encode_crc(self, data):
@@ -590,11 +592,12 @@ class ChannelView(tk.Frame):
         if self.current_key not in self.frames:
             return
         size, gap, per_row = self._bit_layout
-        row = (event.y - 8) // 48
-        column = (event.x - 8) // (size + gap)
+        start_x = getattr(self, "_bit_start_x", 8)
+        row = int((event.y - 8) // 48)
+        column = int((event.x - start_x) // (size + gap))
         if row < 0 or column < 0:
             return
-        x_in_cell = (event.x - 8) % (size + gap)
+        x_in_cell = (event.x - start_x) % (size + gap)
         y_in_cell = (event.y - 8) % 48
         if x_in_cell >= size or y_in_cell >= size:
             return
@@ -777,15 +780,27 @@ class ChannelView(tk.Frame):
         received = self._received_bits(self.current_key)
         width = max(canvas.winfo_width(), 240)
         size, gap = 30, 6
-        per_row = max(1, (width - 16 + gap) // (size + gap))
+        matrix_cols = None
+        if self.current_key == "matrix":
+            matrix_cols = self.frames["matrix"].get("cols")
+        if matrix_cols:
+            per_row = matrix_cols + 1
+        else:
+            per_row = max(1, (width - 16 + gap) // (size + gap))
         self._bit_layout = (size, gap, per_row)
-        rows = math.ceil(len(frame) / per_row)
+        rows = math.ceil(len(received) / per_row)
         canvas.configure(height=max(54, rows * 48 + 10))
+        if matrix_cols:
+            grid_width = per_row * size + (per_row - 1) * gap
+            start_x = int(max((width - grid_width) / 2, 8))
+        else:
+            start_x = 8
+        self._bit_start_x = start_x
         check_indices = self.frames[self.current_key]["check_indices"]
 
         for position, bit in enumerate(received):
             row, column = divmod(position, per_row)
-            x1 = 8 + column * (size + gap)
+            x1 = start_x + column * (size + gap)
             y1 = 8 + row * 48
             flipped = position in self.flipped[self.current_key]
             fill = COLOR_ERROR if flipped else "#EFF6FF" if position in check_indices else "#FFFFFF"
@@ -800,7 +815,7 @@ class ChannelView(tk.Frame):
                 fill=foreground, font=("Consolas", 12, "bold"),
             )
             canvas.create_text(
-                x1 + size / 2, y1 + size + 10, text=str(position),
+                x1 + size / 2, y1 + size + 10, text=str(position + 1),
                 fill=COLOR_ERROR if flipped else "#94A3B8",
                 font=("Consolas", 8),
             )
