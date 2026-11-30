@@ -322,10 +322,11 @@ class ChannelView(tk.Frame):
             header, text="接收端判定", bg="#FFFFFF", fg="#64748B",
             font=(FONT_FAMILY, 10, "bold"),
         ).pack(side="left")
-        tk.Label(
-            header, text="RECEIVER VERDICT", bg="#FFFFFF", fg="#A0AEC0",
-            font=("Segoe UI", 8, "bold"),
-        ).pack(side="right")
+        self.verdict_scheme_label = tk.Label(
+            header, text="", bg="#FFFFFF", fg="#64748B",
+            font=(FONT_FAMILY, 10, "bold"),
+        )
+        self.verdict_scheme_label.pack(side="right")
 
         status_row = tk.Frame(card, bg="#FFFFFF")
         status_row.pack(fill="x", padx=16)
@@ -613,18 +614,47 @@ class ChannelView(tk.Frame):
         self._map_flips_to_other_schemes()
         self._refresh_all()
 
+    def _data_positions(self, key):
+        """某一方案中属于数据位的下标（排除校验位）。"""
+        record = self.frames[key]
+        frame = record["result"]["frame"]
+        check = record.get("check_indices") or set()
+        positions = [i for i in range(len(frame)) if i not in check]
+        return positions or list(range(len(frame)))
+
     def _map_flips_to_other_schemes(self):
+        """被选中的那一位，在其它方案中固定映射到同序号的数据位。"""
         reference_key = self.current_key
-        reference_length = len(self.frames[reference_key]["result"]["frame"])
-        source = set(self.flipped[reference_key])
+        source_positions = self._data_positions(reference_key)
+        ordinals = []
+        for position in sorted(self.flipped[reference_key]):
+            if position in source_positions:
+                ordinals.append(source_positions.index(position))
+            elif source_positions:
+                ordinals.append(
+                    min(
+                        range(len(source_positions)),
+                        key=lambda i: abs(source_positions[i] - position),
+                    )
+                )
+        if not ordinals:
+            return
         for key in self.KEYS:
             if key == reference_key:
                 continue
-            target_length = len(self.frames[key]["result"]["frame"])
-            self.flipped[key] = {
-                round(position * (target_length - 1) / max(reference_length - 1, 1))
-                for position in source
-            }
+            targets = self._data_positions(key)
+            if not targets:
+                continue
+            mapped = set()
+            for ordinal in ordinals:
+                if len(source_positions) <= 1:
+                    index = 0
+                else:
+                    index = round(
+                        ordinal * (len(targets) - 1) / (len(source_positions) - 1)
+                    )
+                mapped.add(targets[max(0, min(index, len(targets) - 1))])
+            self.flipped[key] = mapped
 
     def _refresh_all(self):
         if not self.frames:
@@ -690,6 +720,7 @@ class ChannelView(tk.Frame):
                     )
             if sync_selection and revealed > 0:
                 self.current_key = self.KEYS[revealed - 1]
+                self.scheme_var.set(self.LABELS[self.current_key])
                 self.table.selection_set(self.current_key)
                 self.table.focus(self.current_key)
         finally:
@@ -708,6 +739,7 @@ class ChannelView(tk.Frame):
         outcome = self.outcomes[self.current_key]
         color = outcome["color"]
         self.verdict_strip.configure(bg=color)
+        self.verdict_scheme_label.configure(text=self.LABELS[self.current_key])
         self.verdict_status.configure(text=outcome["title"], fg=color)
         self.verdict_detail.configure(text=outcome["message"])
         self._draw_verdict_icon(color, "✓" if outcome["valid"] else "!")
