@@ -718,6 +718,12 @@ class EncodingView(tk.Frame):
                 f"{bitstream['message']}"
             )
             color = COLOR_PASS
+            utf8_total = sum(len(record["utf8"]) for record in self._records)
+            gbk_total = sum(len(record["gbk"]) for record in self._records)
+            if utf8_total and gbk_total and utf8_total != gbk_total:
+                status += (
+                    f" · 对比：UTF-8 {utf8_total} 字节 / GBK {gbk_total} 字节"
+                )
         else:
             status = (
                 f"解析完成 · {len(text)} 个字符 · 当前位流采用 {charset}，"

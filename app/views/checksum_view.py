@@ -49,6 +49,42 @@ def _rounded_rectangle(canvas, x1, y1, x2, y2, radius=6, **kwargs):
     return canvas.create_polygon(points, smooth=True, splinesteps=24, **kwargs)
 
 
+GLOSSARY = {
+    "parity": (
+        ("校验位", "补在帧末尾的那 1 位，让整帧 1 的个数保持固定的奇偶性。"),
+        ("偶校验 / 奇校验", "偶校验把 1 的个数凑成偶数；奇校验凑成奇数。"),
+        ("检错", "只能判断数据变没变，不指出是哪一位。"),
+        ("候选错误位", "每一位翻过来都可能让校验通过，所以不唯一，只能请求重传。"),
+    ),
+    "matrix": (
+        ("行校验位", "每行末尾补一位，让该行 1 的个数为偶数（偶校验时）。"),
+        ("列校验位", "每列底部补一位，让该列 1 的个数为偶数。"),
+        ("交叉点", "出错的那一行和那一列同时校验失败，交点就是错误位置。"),
+        ("总校验位", "右下角那一位，对行、列校验位再算一次奇偶。"),
+    ),
+    "crc": (
+        ("生成多项式", "0x1021，相当于除法里的除数，只是用 0/1 的模 2 形式表示。"),
+        ("模 2 除法", "一位一位只做异或，不借位、不进位。"),
+        ("补 0", "计算前先在数据末尾补 16 个 0，给余数腾出位置。"),
+        ("余数", "除完后剩下的 16 位，就是 CRC 校验值（附在帧尾）。"),
+        ("校验通过", "接收端把整帧再除一次，余数为 0 就认为没有损坏。"),
+    ),
+    "inet": (
+        ("16 位字", "把数据每 16 位切成一段，不足的补 0。"),
+        ("反码加法", "相加时最高位的进位要加回最低位，也叫进位回卷。"),
+        ("取反", "把累加和按位取反（0 变 1、1 变 0），得到校验和。"),
+        ("0xFFFF", "接收端把数据和校验和一起再加一遍，结果为全 1 说明没坏。"),
+    ),
+    "hamming": (
+        ("组内位号", "每 7 位一组，组内从 1 数到 7。"),
+        ("校验位", "组内第 1、2、4 位（都是 2 的幂），各负责一部分数据位的奇偶。"),
+        ("数据位", "组内第 3、5、6、7 位。"),
+        ("伴随式", "接收端重算三个校验方程得到的三位结果，它的十进制值就是出错位号。"),
+        ("纠错", "把算出来的那一位取反，即可还原。"),
+    ),
+}
+
+
 class ChecksumView(tk.Frame):
     """五种校验方案的发送、错误注入与接收判定可视化。"""
 
@@ -165,6 +201,23 @@ class ChecksumView(tk.Frame):
         )
         self.generate_button.pack(side="left")
 
+        self.glossary_button = tk.Button(
+            row,
+            text="术语说明",
+            command=self._open_glossary_dialog,
+            bg="#EEF2F7",
+            fg="#334155",
+            activebackground="#E2E8F0",
+            activeforeground="#1E293B",
+            font=FONT_BOLD,
+            relief="flat",
+            bd=0,
+            padx=14,
+            pady=7,
+            cursor="hand2",
+        )
+        self.glossary_button.pack(side="left", padx=(8, 0))
+
         self.status_label = tk.Label(
             card,
             text="二进制位串；CRC 方案可输入 1～9 个 ASCII 字符（如 123456789）",
@@ -187,34 +240,35 @@ class ChecksumView(tk.Frame):
             header, text="帧传输可视化", bg="#FFFFFF", fg="#172033",
             font=(FONT_FAMILY, 12, "bold"),
         ).pack(side="left")
-        tk.Label(
+        self.frame_hint = tk.Label(
             header,
             text="蓝框为校验位 · 点击接收帧反转 · 红框为错误位",
             bg="#FFFFFF",
             fg="#8491A5",
             font=(FONT_FAMILY, 9),
-        ).pack(side="right")
+        )
+        self.frame_hint.pack(side="right")
 
-        sent_row = tk.Frame(card, bg="#FFFFFF")
-        sent_row.pack(fill="x", padx=14)
+        self.sent_row = tk.Frame(card, bg="#FFFFFF")
+        self.sent_row.pack(fill="x", padx=14)
         tk.Label(
-            sent_row, text="发送帧", width=8, bg="#FFFFFF", fg="#475569",
+            self.sent_row, text="发送帧", width=8, bg="#FFFFFF", fg="#475569",
             font=FONT_BOLD,
         ).pack(side="left")
         self.sent_canvas = tk.Canvas(
-            sent_row, height=43, bg="#FFFFFF", highlightthickness=0, bd=0,
+            self.sent_row, height=43, bg="#FFFFFF", highlightthickness=0, bd=0,
         )
         self.sent_canvas.pack(side="left", fill="x", expand=True)
         self.sent_canvas.bind("<Configure>", lambda event: self._draw_frames())
 
-        received_row = tk.Frame(card, bg="#FFFFFF")
-        received_row.pack(fill="x", padx=14, pady=(0, 6))
+        self.received_row = tk.Frame(card, bg="#FFFFFF")
+        self.received_row.pack(fill="x", padx=14, pady=(0, 6))
         tk.Label(
-            received_row, text="接收帧", width=8, bg="#FFFFFF", fg="#475569",
+            self.received_row, text="接收帧", width=8, bg="#FFFFFF", fg="#475569",
             font=FONT_BOLD,
         ).pack(side="left")
         self.received_canvas = tk.Canvas(
-            received_row, height=43, bg="#FFFFFF", highlightthickness=0, bd=0,
+            self.received_row, height=43, bg="#FFFFFF", highlightthickness=0, bd=0,
         )
         self.received_canvas.pack(side="left", fill="x", expand=True)
         self.received_canvas.bind("<Configure>", lambda event: self._draw_frames())
@@ -238,7 +292,72 @@ class ChecksumView(tk.Frame):
             font=(FONT_FAMILY, 9, "bold"), anchor="w",
         )
 
+        # 二维校验专用：发送 / 接收 / 纠错 三个方阵并排显示
+        self.matrix_row = tk.Frame(card, bg="#FFFFFF")
+        self.matrix_columns = {}
+        self.matrix_canvases = {}
+        self.matrix_labels = {}
+        for matrix_key, matrix_label, matrix_color in (
+            ("sent", "发送矩阵", "#475569"),
+            ("received", "接收矩阵", "#475569"),
+            ("corrected", "纠错后", "#059669"),
+        ):
+            column = tk.Frame(self.matrix_row, bg="#FFFFFF")
+            column.pack(side="left", fill="x", expand=True, padx=(4, 4))
+            matrix_label_widget = tk.Label(
+                column, text=matrix_label, width=8, bg="#FFFFFF",
+                fg=matrix_color, font=FONT_BOLD,
+            )
+            matrix_label_widget.pack(side="left")
+            self.matrix_labels[matrix_key] = matrix_label_widget
+            matrix_canvas = tk.Canvas(
+                column, width=160, height=126, bg="#FFFFFF",
+                highlightthickness=0, bd=0,
+            )
+            matrix_canvas.pack(side="left", fill="x", expand=True)
+            matrix_canvas.bind("<Configure>", lambda event: self._draw_frames())
+            self.matrix_columns[matrix_key] = column
+            self.matrix_canvases[matrix_key] = matrix_canvas
+
+        # 汉明码专用：每一组 7 位单独一行，组内位号 1~7，校验位在第 1、2、4 位
+        self.hamming_row = tk.Frame(card, bg="#FFFFFF")
+        self.hamming_columns = {}
+        self.hamming_canvases = {}
+        self.hamming_labels = {}
+        for hamming_key, hamming_label, hamming_color in (
+            ("sent", "发送码字", "#475569"),
+            ("received", "接收码字", "#475569"),
+            ("corrected", "纠错后", "#059669"),
+        ):
+            hamming_column = tk.Frame(self.hamming_row, bg="#FFFFFF")
+            hamming_column.pack(side="left", fill="x", expand=True, padx=(4, 4))
+            hamming_label_widget = tk.Label(
+                hamming_column, text=hamming_label, width=8, bg="#FFFFFF",
+                fg=hamming_color, font=FONT_BOLD,
+            )
+            hamming_label_widget.pack(side="left")
+            hamming_canvas = tk.Canvas(
+                hamming_column, width=160, height=126, bg="#FFFFFF",
+                highlightthickness=0, bd=0,
+            )
+            hamming_canvas.pack(side="left", fill="x", expand=True)
+            hamming_canvas.bind("<Configure>", lambda event: self._draw_frames())
+            self.hamming_columns[hamming_key] = hamming_column
+            self.hamming_canvases[hamming_key] = hamming_canvas
+            self.hamming_labels[hamming_key] = hamming_label_widget
+
+    def _matrix_view(self):
+        """当前是否为二维奇偶校验（方阵显示）。"""
+        return bool(self.current and self.current.get("key") == "matrix")
+
+    def _hamming_view(self):
+        """当前是否为汉明码（按 7 位一组分行显示）。"""
+        return bool(self.current and self.current.get("key") == "hamming")
+
     def _draw_corrected_frame(self):
+        if self._matrix_view() or self._hamming_view():
+            self._draw_frames()
+            return
         bits = getattr(self, "_corrected_bits", "")
         fixed = getattr(self, "_corrected_fixed", set())
         check = set(self.current.get("check_indices") or ()) if self.current else set()
@@ -246,6 +365,25 @@ class ChecksumView(tk.Frame):
             self.corrected_canvas, bits or "",
             check_indices=check, fixed=fixed, accent="#059669",
         )
+
+    def _correction_note_text(self):
+        bits = getattr(self, "_demo_corrected_frame", None)
+        if not bits:
+            return ""
+        error_index = getattr(self, "_demo_error_index", None)
+        if error_index is None:
+            return "候选位不唯一，已请求重传，重传帧与原发送帧一致"
+        before = self.received_bits[error_index]
+        after = bits[error_index]
+        tail = "，已纠正" if getattr(self, "_reveal_corrected", False) else "，等待纠错"
+        if self._hamming_view():
+            group = error_index // 7 + 1
+            position = error_index % 7 + 1
+            return (
+                f"错误定位：第 {group} 组第 {position} 位"
+                f"（{before} → {after}）{tail}"
+            )
+        return f"错误定位：第 {error_index + 1} 位（{before} → {after}）{tail}"
 
     def _show_corrected_frame(self, reveal=False):
         bits = getattr(self, "_demo_corrected_frame", None)
@@ -257,21 +395,20 @@ class ChecksumView(tk.Frame):
         self._corrected_fixed = (
             {error_index} if reveal and error_index is not None else set()
         )
+        self._reveal_corrected = reveal
+        if self._matrix_view() or self._hamming_view():
+            self._draw_frames()
+            text = self._correction_note_text()
+            self.correction_note.configure(text=text)
+            if text and not self.correction_note.winfo_ismapped():
+                self.correction_note.pack(fill="x", padx=16, pady=(0, 6))
+            return
         if not self.corrected_row.winfo_ismapped():
             self.corrected_row.pack(fill="x", padx=14, pady=(0, 3))
         self._draw_corrected_frame()
         note = getattr(self, "correction_note", None)
         if note is not None:
-            if error_index is not None:
-                before = self.received_bits[error_index]
-                after = bits[error_index]
-                text = (
-                    f"错误定位：第 {error_index + 1} 位（{before} → {after}）"
-                    + ("，已纠正" if reveal else "，等待纠错")
-                )
-            else:
-                text = "候选位不唯一，已请求重传，重传帧与原发送帧一致"
-            note.configure(text=text)
+            note.configure(text=self._correction_note_text())
             if not note.winfo_ismapped():
                 note.pack(fill="x", padx=14, pady=(0, 6))
 
@@ -284,6 +421,10 @@ class ChecksumView(tk.Frame):
         note = getattr(self, "correction_note", None)
         if note is not None:
             note.pack_forget()
+        if getattr(self, "matrix_row", None) is not None and (
+            self._matrix_view() or self._hamming_view()
+        ):
+            self._draw_frames()
 
     def _build_analysis_area(self):
         section = tk.Frame(self, bg=COLOR_BACKGROUND)
@@ -586,6 +727,54 @@ class ChecksumView(tk.Frame):
         self._draw_frames()
         self._evaluate_receiver()
 
+    def _open_glossary_dialog(self):
+        """按当前方案弹出术语说明，方便课堂上展示。"""
+        key = self.SCHEME_KEYS[self.scheme_var.get()]
+        terms = GLOSSARY[key]
+
+        existing = getattr(self, "_glossary_dialog", None)
+        if existing is not None and existing.winfo_exists():
+            existing.destroy()
+
+        dialog = tk.Toplevel(self)
+        self._glossary_dialog = dialog
+        dialog.title("术语说明 · " + self.scheme_var.get())
+        dialog.configure(bg=COLOR_BACKGROUND)
+        dialog.geometry("620x430")
+        dialog.transient(self.winfo_toplevel())
+
+        card = tk.Frame(
+            dialog, bg="#FFFFFF", highlightbackground="#D5DDE9",
+            highlightthickness=1,
+        )
+        card.pack(fill="both", expand=True, padx=16, pady=16)
+        tk.Frame(card, bg=COLOR_PRIMARY, height=3).pack(fill="x")
+        tk.Label(
+            card, text="术语说明 · " + self.scheme_var.get(), bg="#FFFFFF",
+            fg="#172033", font=(FONT_FAMILY, 13, "bold"),
+        ).pack(anchor="w", padx=16, pady=(12, 6))
+
+        text = tk.Text(
+            card, bg="#FFFFFF", fg="#334155", relief="flat", bd=0,
+            wrap="word", padx=16, pady=6, font=(FONT_FAMILY, 11),
+            spacing3=4, cursor="arrow",
+        )
+        text.pack(fill="both", expand=True, pady=(0, 12))
+        text.tag_configure(
+            "term", font=(FONT_FAMILY, 11, "bold"), foreground=COLOR_PRIMARY,
+            spacing1=6,
+        )
+        text.tag_configure("desc", foreground="#475569", lmargin2=0)
+        for term, desc in terms:
+            text.insert("end", term + "\n", "term")
+            text.insert("end", desc + "\n\n", "desc")
+        text.configure(state="disabled")
+
+        tk.Label(
+            card, text="点击右上角关闭，可保留窗口对照演示", bg="#FFFFFF",
+            fg="#8491A5", font=(FONT_FAMILY, 9),
+        ).pack(anchor="w", padx=16, pady=(0, 10))
+
     def _parity_result(self, data):
         mode = self.SCHEME_MODES[self.scheme_var.get()]
         encoded = parity.parity_encode(data, mode)
@@ -603,26 +792,28 @@ class ChecksumView(tk.Frame):
         }
 
     def _matrix_result(self, data):
-        side = max(1, math.ceil(math.sqrt(len(data))))
-        padding = (-len(data)) % (side * side)
+        rows = 2
+        cols = max(1, math.ceil(len(data) / rows))
+        padding = rows * cols - len(data)
         padded = data + "0" * padding
         mode = self.SCHEME_MODES[self.scheme_var.get()]
-        encoded = matrix.matrix_encode(padded, side, side, mode)
+        encoded = matrix.matrix_encode(padded, rows, cols, mode)
         frame = encoded["result"]["frame"]
-        width = side + 1
+        width = cols + 1
         check_indices = {
-            row * width + side for row in range(side)
-        } | set(range(side * width, len(frame)))
+            row * width + cols for row in range(rows)
+        } | set(range(rows * width, len(frame)))
         return {
             "key": "matrix",
             "mode": mode,
             "data": data,
             "frame": frame,
-            "side": side,
+            "rows": rows,
+            "cols": cols,
             "padding": padding,
             "check_indices": check_indices,
             "steps": self._algorithm_steps(
-                encoded, f"{side} × {side}",
+                encoded, f"{rows} × {cols}",
                 "ROW " + "".join(encoded["result"]["row_parity"]), frame,
             ),
         }
@@ -766,11 +957,11 @@ class ChecksumView(tk.Frame):
             data_title = "接收端提取的数据"
         self.receiver_data_title.configure(text=data_title)
         hints = {
-            "parity": "一维校验只能检错；候选位不唯一时通过重传恢复数据",
-            "matrix": "二维奇偶校验可纠正单个错误，多位错误仅检错",
-            "inet": "Internet 校验和用于检错，点击接收位注入错误",
-            "crc": "CRC 用于检错，点击接收位观察余数变化",
-            "hamming": "汉明码演示每次反转 1 位",
+            "parity": "校验位：让整帧 1 的个数保持奇/偶；只能检错，候选不唯一时重传",
+            "matrix": "行、列各补一位校验位；行列同时出错 → 交点即错误位，可纠 1 位",
+            "inet": "16 位分段 → 反码求和（进位回卷）→ 取反得校验和；收端相加为 0xFFFF 即通过",
+            "crc": "数据末尾补 16 个 0 → 模 2 除法（异或）→ 余数即 CRC；整帧再除余数 0 即通过",
+            "hamming": "每 7 位一组，组内第 1、2、4 位是校验位；伴随式的十进制值就是出错位号",
         }
         self.receiver_hint.configure(text=hints[scheme])
         self.receiver_data_bits = outcome["data"]
@@ -859,8 +1050,9 @@ class ChecksumView(tk.Frame):
         }
 
     def _check_matrix(self):
-        side = self.current["side"]
-        width = side + 1
+        rows_count = self.current["rows"]
+        cols_count = self.current["cols"]
+        width = cols_count + 1
         grid = [
             list(self.received_bits[index:index + width])
             for index in range(0, len(self.received_bits), width)
@@ -873,8 +1065,8 @@ class ChecksumView(tk.Frame):
         message = verdict.get("message", "")
         data = "".join(
             output_grid[row][column]
-            for row in range(side)
-            for column in range(side)
+            for row in range(rows_count)
+            for column in range(cols_count)
         )[:len(self.current["data"])]
         corrected_frame = "".join("".join(row) for row in output_grid)
 
@@ -1002,6 +1194,7 @@ class ChecksumView(tk.Frame):
         self._demo_retransmitted = False
         self._corrected_bits = ""
         self._corrected_fixed = set()
+        self._reveal_corrected = False
         self.demo_player = StepPlayer(self, interval=900)
         self.demo_player.pack(fill="x", padx=24, pady=(0, 10))
 
@@ -1089,6 +1282,109 @@ class ChecksumView(tk.Frame):
         return set(self.flipped_positions) or check
 
     def _draw_frames(self):
+        if self._hamming_view():
+            self.sent_row.pack_forget()
+            self.received_row.pack_forget()
+            self.corrected_row.pack_forget()
+            self.matrix_row.pack_forget()
+            if not self.hamming_row.winfo_ismapped():
+                self.hamming_row.pack(fill="x", padx=8, pady=(2, 6))
+            self.frame_hint.configure(
+                text="每组 7 位 · 蓝底为第 1、2、4 位校验位 · 点击接收位翻转",
+            )
+            check = self.current["check_indices"]
+            focus = getattr(self, "_demo_focus", set())
+            self._draw_hamming(
+                self.hamming_canvases["sent"], self.current["frame"],
+                check=check, focus=focus,
+            )
+            self._draw_hamming(
+                self.hamming_canvases["received"], self.received_bits,
+                check=check, flipped=self.flipped_positions,
+                interactive=True, focus=focus,
+            )
+            corrected = getattr(self, "_demo_corrected_frame", None)
+            corrected_canvas = self.hamming_canvases["corrected"]
+            if corrected:
+                self._draw_hamming(
+                    corrected_canvas, corrected, check=check, panel=True,
+                    fixed=getattr(self, "_corrected_fixed", set()),
+                    accent="#059669",
+                )
+                self.hamming_labels["corrected"].configure(
+                    text="纠错后 ✓", fg="#047857",
+                    font=(FONT_FAMILY, 11, "bold"),
+                )
+            else:
+                self.hamming_labels["corrected"].configure(
+                    text="纠错后", fg="#94A3B8", font=FONT_BOLD,
+                )
+                corrected_canvas.delete("all")
+                corrected_canvas.create_text(
+                    max(corrected_canvas.winfo_width(), 60) / 2,
+                    max(corrected_canvas.winfo_height(), 60) / 2,
+                    text="暂无纠错结果",
+                    fill="#A0AEC0", font=(FONT_FAMILY, 10),
+                )
+                self.correction_note.pack_forget()
+            return
+
+        if self._matrix_view():
+            self.sent_row.pack_forget()
+            self.received_row.pack_forget()
+            self.corrected_row.pack_forget()
+            self.hamming_row.pack_forget()
+            if not self.matrix_row.winfo_ismapped():
+                self.matrix_row.pack(fill="x", padx=8, pady=(2, 6))
+            self.frame_hint.configure(
+                text="蓝底为校验位 · 点击接收矩阵方块反转 · 红格为错误位",
+            )
+            check = self.current["check_indices"]
+            focus = getattr(self, "_demo_focus", set())
+            self._draw_matrix(
+                self.matrix_canvases["sent"], self.current["frame"],
+                check=check, focus=focus,
+            )
+            self._draw_matrix(
+                self.matrix_canvases["received"], self.received_bits,
+                check=check, flipped=self.flipped_positions,
+                interactive=True, focus=focus,
+            )
+            corrected = getattr(self, "_demo_corrected_frame", None)
+            corrected_canvas = self.matrix_canvases["corrected"]
+            if corrected:
+                self._draw_matrix(
+                    corrected_canvas, corrected,
+                    check=check, accent="#059669", panel=True,
+                    fixed=getattr(self, "_corrected_fixed", set()),
+                )
+                self.matrix_labels["corrected"].configure(
+                    text="纠错后 ✓", fg="#047857",
+                    font=(FONT_FAMILY, 11, "bold"),
+                )
+            else:
+                self.matrix_labels["corrected"].configure(
+                    text="纠错后", fg="#94A3B8", font=FONT_BOLD,
+                )
+                corrected_canvas.delete("all")
+                corrected_canvas.create_text(
+                    max(corrected_canvas.winfo_width(), 60) / 2,
+                    max(corrected_canvas.winfo_height(), 60) / 2,
+                    text="暂无纠错结果",
+                    fill="#A0AEC0", font=(FONT_FAMILY, 10),
+                )
+                self.correction_note.pack_forget()
+            return
+
+        self.matrix_row.pack_forget()
+        self.hamming_row.pack_forget()
+        self.frame_hint.configure(
+            text="蓝框为校验位 · 点击接收帧反转 · 红框为错误位",
+        )
+        if not self.received_row.winfo_ismapped():
+            self.received_row.pack(fill="x", padx=14, pady=(0, 6))
+        if not self.sent_row.winfo_ismapped():
+            self.sent_row.pack(fill="x", padx=14, before=self.received_row)
         frame = self.current["frame"] if self.current else ""
         check_indices = self.current["check_indices"] if self.current else set()
         focus = getattr(self, "_demo_focus", set())
@@ -1121,6 +1417,160 @@ class ChecksumView(tk.Frame):
             accent=self.receiver_data_color,
             show_positions=False,
         )
+
+    def _draw_hamming(
+        self, canvas, bits, check=None, flipped=None, fixed=None,
+        focus=None, interactive=False, accent=COLOR_PRIMARY, panel=False,
+    ):
+        """汉明码按 7 位一组分行显示，组内位号 1~7，校验位在 1、2、4。"""
+        canvas.delete("all")
+        if not bits:
+            canvas.create_text(
+                8, 20, anchor="w", text="等待生成发送帧",
+                fill="#94A3B8", font=(FONT_FAMILY, 10),
+            )
+            return
+        group_size = 7
+        groups = max(1, math.ceil(len(bits) / group_size))
+        check = check or set()
+        flipped = flipped or set()
+        fixed = fixed or set()
+        focus = focus or set()
+        width = max(canvas.winfo_width(), 80)
+        height = max(canvas.winfo_height(), 80)
+        gap = 3
+        cell = min(
+            26,
+            (width - 16 - gap * (group_size - 1)) / group_size,
+            (height - 22 - 13 * groups) / groups,
+        )
+        cell = max(cell, 7)
+        grid_width = cell * group_size + gap * (group_size - 1)
+        start_x = max((width - grid_width) / 2, 6)
+        row_height = cell + 13
+        start_y = max((height - row_height * groups) / 2, 2)
+        font_size = 11 if cell >= 15 else 9
+        if panel:
+            _rounded_rectangle(
+                canvas, start_x - 6, start_y - 4,
+                start_x + grid_width + 6,
+                start_y + row_height * groups - 5, 10,
+                fill="#ECFDF5", outline="#10B981", width=2,
+            )
+        for index, bit in enumerate(bits):
+            group, column = divmod(index, group_size)
+            x1 = start_x + column * (cell + gap)
+            y1 = start_y + group * row_height
+            x2, y2 = x1 + cell, y1 + cell
+            selected = index in flipped
+            corrected_bit = index in fixed
+            is_check = index in check
+            if corrected_bit:
+                background, border, foreground = "#059669", "#047857", "#FFFFFF"
+            elif selected:
+                background, border, foreground = COLOR_ERROR, COLOR_ERROR, "#FFFFFF"
+            elif is_check:
+                background, border, foreground = "#E0E7FF", accent, accent
+            else:
+                background, border, foreground = "#FFFFFF", "#CBD5E1", "#334155"
+            tag = f"cell_{index}"
+            _rounded_rectangle(
+                canvas, x1, y1, x2, y2, 4,
+                fill=background, outline=border, width=1, tags=(tag,),
+            )
+            canvas.create_text(
+                (x1 + x2) / 2, (y1 + y2) / 2, text=bit, fill=foreground,
+                font=("Consolas", font_size, "bold"), tags=(tag,),
+            )
+            # 组内位号：1~7，校验位用蓝色加粗，直接体现 2 的幂
+            position = column + 1
+            canvas.create_text(
+                (x1 + x2) / 2, y2 + 6, text=str(position),
+                fill=accent if is_check else "#A0AEC0",
+                font=("Segoe UI", 7, "bold" if is_check else "normal"),
+                tags=(tag,),
+            )
+            if index in focus:
+                _rounded_rectangle(
+                    canvas, x1 - 2, y1 - 2, x2 + 2, y2 + 2, 6,
+                    fill="", outline="#0EA5E9", width=2, tags=(tag,),
+                )
+            if interactive:
+                canvas.tag_bind(
+                    tag, "<Button-1>", lambda event, i=index: self._flip_bit(i),
+                )
+
+    def _draw_matrix(
+        self, canvas, bits, check=None, flipped=None, fixed=None,
+        focus=None, interactive=False, accent=COLOR_PRIMARY, panel=False,
+    ):
+        """把帧按 (cols+1) 列排成两行数据 + 行/列校验的矩阵。"""
+        canvas.delete("all")
+        if not bits or not self.current:
+            return
+        cols = self.current["cols"] + 1
+        rows = max(1, math.ceil(len(bits) / cols))
+        check = check or set()
+        flipped = flipped or set()
+        fixed = fixed or set()
+        focus = focus or set()
+        width = max(canvas.winfo_width(), 80)
+        height = max(canvas.winfo_height(), 80)
+        gap = 3
+        # 纠错结果格子更大，方便投影时看清
+        cell_cap = 34 if panel else 30
+        inset = 10 if panel else 6
+        cell = min(
+            cell_cap,
+            (width - 10 - gap * (cols - 1)) / cols,
+            (height - inset - gap * (rows - 1)) / rows,
+        )
+        cell = max(cell, 8)
+        grid_width = cell * cols + gap * (cols - 1)
+        grid_height = cell * rows + gap * (rows - 1)
+        start_x = max((width - grid_width) / 2, 5)
+        start_y = max((height - grid_height) / 2, 3)
+        font_size = 13 if cell >= 26 else 11 if cell >= 17 else 9
+        if panel:
+            _rounded_rectangle(
+                canvas, start_x - 6, start_y - 6,
+                start_x + grid_width + 6, start_y + grid_height + 6, 10,
+                fill="#ECFDF5", outline="#10B981", width=2,
+            )
+        for index, bit in enumerate(bits):
+            row, column = divmod(index, cols)
+            x1 = start_x + column * (cell + gap)
+            y1 = start_y + row * (cell + gap)
+            x2, y2 = x1 + cell, y1 + cell
+            selected = index in flipped
+            corrected_bit = index in fixed
+            is_check = index in check
+            if corrected_bit:
+                background, border, foreground = "#059669", "#047857", "#FFFFFF"
+            elif selected:
+                background, border, foreground = COLOR_ERROR, COLOR_ERROR, "#FFFFFF"
+            elif is_check:
+                background, border, foreground = "#E0E7FF", accent, accent
+            else:
+                background, border, foreground = "#FFFFFF", "#CBD5E1", "#334155"
+            tag = f"cell_{index}"
+            _rounded_rectangle(
+                canvas, x1, y1, x2, y2, 4,
+                fill=background, outline=border, width=1, tags=(tag,),
+            )
+            canvas.create_text(
+                (x1 + x2) / 2, (y1 + y2) / 2, text=bit, fill=foreground,
+                font=("Consolas", font_size, "bold"), tags=(tag,),
+            )
+            if index in focus:
+                _rounded_rectangle(
+                    canvas, x1 - 2, y1 - 2, x2 + 2, y2 + 2, 6,
+                    fill="", outline="#0EA5E9", width=2, tags=(tag,),
+                )
+            if interactive:
+                canvas.tag_bind(
+                    tag, "<Button-1>", lambda event, i=index: self._flip_bit(i),
+                )
 
     def _draw_bits(
         self, canvas, bits, check_indices=None, flipped=None,
