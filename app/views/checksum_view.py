@@ -134,7 +134,7 @@ class ChecksumView(tk.Frame):
 
     def _build_hero(self):
         self.hero = tk.Canvas(
-            self, height=122, bg="#0891B2", highlightthickness=0, bd=0,
+            self, height=104, bg="#0891B2", highlightthickness=0, bd=0,
         )
         self.hero.pack(fill="x", padx=24, pady=(12, 10))
         self.hero.bind("<Configure>", self._draw_hero)
@@ -143,11 +143,11 @@ class ChecksumView(tk.Frame):
         card = tk.Frame(
             self, bg="#FFFFFF", highlightbackground="#D5DDE9", highlightthickness=1,
         )
-        card.pack(fill="x", padx=24, pady=(0, 10))
+        card.pack(fill="x", padx=24, pady=(0, 8))
         tk.Frame(card, bg="#0891B2", height=3).pack(fill="x")
 
         row = tk.Frame(card, bg="#FFFFFF")
-        row.pack(fill="x", padx=18, pady=(13, 6))
+        row.pack(fill="x", padx=18, pady=(9, 4))
         tk.Label(
             row, text="校验方案", bg="#FFFFFF", fg="#334155", font=FONT_BOLD,
         ).pack(side="left")
@@ -226,7 +226,7 @@ class ChecksumView(tk.Frame):
             font=(FONT_FAMILY, 10),
             anchor="w",
         )
-        self.status_label.pack(fill="x", padx=18, pady=(0, 10))
+        self.status_label.pack(fill="x", padx=18, pady=(0, 7))
 
     def _build_frame_area(self):
         card = tk.Frame(
@@ -235,7 +235,7 @@ class ChecksumView(tk.Frame):
         card.pack(fill="x", padx=24)
 
         header = tk.Frame(card, bg="#FFFFFF")
-        header.pack(fill="x", padx=16, pady=(8, 3))
+        header.pack(fill="x", padx=16, pady=(6, 2))
         tk.Label(
             header, text="帧传输可视化", bg="#FFFFFF", fg="#172033",
             font=(FONT_FAMILY, 12, "bold"),
@@ -256,7 +256,7 @@ class ChecksumView(tk.Frame):
             font=FONT_BOLD,
         ).pack(side="left")
         self.sent_canvas = tk.Canvas(
-            self.sent_row, height=43, bg="#FFFFFF", highlightthickness=0, bd=0,
+            self.sent_row, height=38, bg="#FFFFFF", highlightthickness=0, bd=0,
         )
         self.sent_canvas.pack(side="left", fill="x", expand=True)
         self.sent_canvas.bind("<Configure>", lambda event: self._draw_frames())
@@ -268,7 +268,7 @@ class ChecksumView(tk.Frame):
             font=FONT_BOLD,
         ).pack(side="left")
         self.received_canvas = tk.Canvas(
-            self.received_row, height=43, bg="#FFFFFF", highlightthickness=0, bd=0,
+            self.received_row, height=38, bg="#FFFFFF", highlightthickness=0, bd=0,
         )
         self.received_canvas.pack(side="left", fill="x", expand=True)
         self.received_canvas.bind("<Configure>", lambda event: self._draw_frames())
@@ -280,7 +280,7 @@ class ChecksumView(tk.Frame):
             fg="#059669", font=FONT_BOLD,
         ).pack(side="left")
         self.corrected_canvas = tk.Canvas(
-            self.corrected_row, height=43, bg="#FFFFFF",
+            self.corrected_row, height=38, bg="#FFFFFF",
             highlightthickness=0, bd=0,
         )
         self.corrected_canvas.pack(side="left", fill="x", expand=True)
@@ -311,7 +311,7 @@ class ChecksumView(tk.Frame):
             matrix_label_widget.pack(side="left")
             self.matrix_labels[matrix_key] = matrix_label_widget
             matrix_canvas = tk.Canvas(
-                column, width=160, height=126, bg="#FFFFFF",
+                column, width=160, height=102, bg="#FFFFFF",
                 highlightthickness=0, bd=0,
             )
             matrix_canvas.pack(side="left", fill="x", expand=True)
@@ -337,7 +337,7 @@ class ChecksumView(tk.Frame):
             )
             hamming_label_widget.pack(side="left")
             hamming_canvas = tk.Canvas(
-                hamming_column, width=160, height=126, bg="#FFFFFF",
+                hamming_column, width=160, height=102, bg="#FFFFFF",
                 highlightthickness=0, bd=0,
             )
             hamming_canvas.pack(side="left", fill="x", expand=True)
@@ -428,15 +428,15 @@ class ChecksumView(tk.Frame):
 
     def _build_analysis_area(self):
         section = tk.Frame(self, bg=COLOR_BACKGROUND)
-        section.pack(fill="both", expand=True, padx=24, pady=(8, 10))
+        section.pack(fill="both", expand=True, padx=24, pady=(6, 6))
         section.rowconfigure(0, weight=1)
-        section.columnconfigure(0, weight=3)
-        section.columnconfigure(1, weight=2)
+        section.columnconfigure(0, weight=7, uniform="checksum_main")
+        section.columnconfigure(1, weight=3, uniform="checksum_main")
 
         process = tk.Frame(section, bg=COLOR_BACKGROUND)
         process.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
         header = tk.Frame(process, bg=COLOR_BACKGROUND)
-        header.pack(fill="x", pady=(0, 8))
+        header.pack(fill="x", pady=(0, 4))
         tk.Label(
             header, text="计算步骤", bg=COLOR_BACKGROUND, fg="#172033",
             font=(FONT_FAMILY, 12, "bold"),
@@ -446,70 +446,28 @@ class ChecksumView(tk.Frame):
             font=("Segoe UI", 9, "bold"),
         ).pack(side="right")
 
-        cards = tk.Frame(process, bg=COLOR_BACKGROUND)
-        cards.pack(fill="both", expand=True)
+        list_wrap = tk.Frame(process, bg=COLOR_BACKGROUND)
+        list_wrap.pack(fill="both", expand=True)
+        self.step_canvas = tk.Canvas(
+            list_wrap, bg=COLOR_BACKGROUND, highlightthickness=0, bd=0,
+        )
+        step_scroll = ttk.Scrollbar(
+            list_wrap, orient="vertical", command=self.step_canvas.yview,
+        )
+        self.step_inner = tk.Frame(self.step_canvas, bg=COLOR_BACKGROUND)
+        self._step_window = self.step_canvas.create_window(
+            (0, 0), window=self.step_inner, anchor="nw",
+        )
+        self.step_canvas.configure(yscrollcommand=step_scroll.set)
+        step_scroll.pack(side="right", fill="y")
+        self.step_canvas.pack(side="left", fill="both", expand=True)
+        self.step_inner.bind("<Configure>", self._on_step_inner_configure)
+        self.step_canvas.bind("<Configure>", self._on_step_canvas_configure)
+        self.step_canvas.bind("<MouseWheel>", self._on_step_wheel)
         self.step_cards = []
-        colors = ("#6366F1", COLOR_PRIMARY, "#0891B2", COLOR_PASS)
-        for index in range(4):
-            row, column = divmod(index, 2)
-            cards.rowconfigure(row, weight=1, uniform="process_rows")
-            cards.columnconfigure(column, weight=1, uniform="process_columns")
-            card = tk.Frame(
-                cards, bg="#FFFFFF", highlightbackground="#D5DDE9",
-                highlightthickness=1,
-            )
-            card.grid(
-                row=row, column=column, sticky="nsew",
-                padx=(0, 10) if column == 0 else (0, 0),
-                pady=(0, 10) if row == 0 else (0, 0),
-            )
-            tk.Frame(card, bg=colors[index], height=3).pack(fill="x")
-
-            card_header = tk.Frame(card, bg="#FFFFFF")
-            card_header.pack(fill="x", padx=12, pady=(6, 3))
-            number = tk.Canvas(
-                card_header, width=25, height=25, bg="#FFFFFF",
-                highlightthickness=0, bd=0,
-            )
-            number.pack(side="left")
-            number.create_oval(1, 1, 24, 24, fill=colors[index], outline="")
-            number.create_text(
-                12.5, 12.5, text=f"{index + 1:02d}", fill="#FFFFFF",
-                font=("Segoe UI", 8, "bold"),
-            )
-            title = tk.Label(
-                card_header, text="等待计算", bg="#FFFFFF", fg="#263248",
-                font=(FONT_FAMILY, 11, "bold"), anchor="w",
-            )
-            title.pack(side="left", padx=(8, 0))
-
-            value = tk.Label(
-                card, text="—", bg="#F8FAFC", fg=colors[index],
-                font=("Consolas", 11, "bold"), anchor="w", padx=8, pady=3,
-            )
-            value.pack(fill="x", padx=12, pady=(0, 3))
-            description = tk.Label(
-                card,
-                text="生成发送帧后显示当前步骤。",
-                bg="#FFFFFF",
-                fg="#718096",
-                font=(FONT_FAMILY, 9),
-                justify="left",
-                anchor="nw",
-                width=1,
-                wraplength=190,
-            )
-            description.pack(fill="both", expand=True, padx=12, pady=(0, 6))
-            card.bind(
-                "<Configure>",
-                lambda event, label=description: label.configure(
-                    wraplength=max(event.width - 24, 100),
-                ),
-            )
-            self.step_cards.append(card)
-            self.step_title_labels.append(title)
-            self.step_value_labels.append(value)
-            self.step_description_labels.append(description)
+        self.step_title_labels = []
+        self.step_value_labels = []
+        self.step_description_labels = []
 
         receiver = tk.Frame(
             section, bg="#FFFFFF", highlightbackground="#D5DDE9",
@@ -532,7 +490,7 @@ class ChecksumView(tk.Frame):
         status_row = tk.Frame(receiver, bg="#FFFFFF")
         status_row.pack(fill="x", padx=16)
         self.receiver_icon = tk.Canvas(
-            status_row, width=40, height=40, bg="#FFFFFF",
+            status_row, width=40, height=38, bg="#FFFFFF",
             highlightthickness=0, bd=0,
         )
         self.receiver_icon.pack(side="left")
@@ -629,7 +587,7 @@ class ChecksumView(tk.Frame):
         canvas = self.hero
         canvas.delete("all")
         width = max(canvas.winfo_width(), 640)
-        height = max(canvas.winfo_height(), 122)
+        height = max(canvas.winfo_height(), 104)
         for y in range(height):
             color = _mix_colors("#164E63", "#0891B2", y / height)
             canvas.create_line(0, y, width, y, fill=color)
@@ -647,16 +605,16 @@ class ChecksumView(tk.Frame):
             canvas.create_oval(x - 5, y - 5, x + 5, y + 5, fill="#FFFFFF", outline="")
 
         canvas.create_text(
-            28, 24, anchor="w", text="02  /  CHECKSUM LABORATORY",
+            28, 18, anchor="w", text="02  /  CHECKSUM LABORATORY",
             fill="#A5F3FC", font=("Segoe UI", 10, "bold"),
         )
-        canvas.create_line(28, 42, 66, 42, fill="#FFFFFF", width=3)
+        canvas.create_line(28, 34, 66, 34, fill="#FFFFFF", width=3)
         canvas.create_text(
-            27, 68, anchor="w", text="校验实验室", fill="#FFFFFF",
-            font=(FONT_FAMILY, 24, "bold"),
+            27, 56, anchor="w", text="校验实验室", fill="#FFFFFF",
+            font=(FONT_FAMILY, 22, "bold"),
         )
         canvas.create_text(
-            29, 104, anchor="w", text="从发送帧到接收判定，观察校验与纠错的完整过程。",
+            29, 88, anchor="w", text="从发送帧到接收判定，观察校验与纠错的完整过程。",
             fill="#CFFAFE", font=(FONT_FAMILY, 11),
         )
 
@@ -803,6 +761,37 @@ class ChecksumView(tk.Frame):
         check_indices = {
             row * width + cols for row in range(rows)
         } | set(range(rows * width, len(frame)))
+        steps = self._algorithm_steps(
+            encoded, f"{rows} × {cols}",
+            "ROW " + "".join(encoded["result"]["row_parity"]), frame,
+        )
+        row_parity = "".join(encoded["result"]["row_parity"])
+        col_parity = "".join(encoded["result"]["col_parity"])
+        corner = encoded["result"]["matrix"][rows][cols]
+        row_lines = []
+        for r in range(rows):
+            line = padded[r * cols:(r + 1) * cols]
+            row_lines.append(
+                f"第 {r + 1} 行 {line}：1 的个数 {line.count('1')} → 校验位 {row_parity[r]}"
+            )
+        col_lines = []
+        for c in range(cols):
+            column = "".join(padded[r * cols + c] for r in range(rows))
+            col_lines.append(
+                f"第 {c + 1} 列 {column}：1 的个数 {column.count('1')} → 校验位 {col_parity[c]}"
+            )
+        if len(steps) >= 4:
+            steps[0] = (
+                steps[0][0], steps[0][1],
+                f"{padded} 按行优先填入 {rows} 行 × {cols} 列的方阵。",
+            )
+            steps[1] = (steps[1][0], steps[1][1], "；".join(row_lines))
+            steps[2] = (steps[2][0], steps[2][1], "；".join(col_lines))
+            steps[3] = (
+                steps[3][0], steps[3][1],
+                f"对行校验位 {row_parity} 再算一次：1 的个数 "
+                f"{row_parity.count('1')} → 总校验位 {corner}",
+            )
         return {
             "key": "matrix",
             "mode": mode,
@@ -812,10 +801,7 @@ class ChecksumView(tk.Frame):
             "cols": cols,
             "padding": padding,
             "check_indices": check_indices,
-            "steps": self._algorithm_steps(
-                encoded, f"{rows} × {cols}",
-                "ROW " + "".join(encoded["result"]["row_parity"]), frame,
-            ),
+            "steps": steps,
         }
 
     def _internet_checksum_result(self, data):
@@ -824,15 +810,56 @@ class ChecksumView(tk.Frame):
         data_bytes = checksum.frame_bits_to_bytes(padded)
         encoded = checksum.checksum_frame(data_bytes)
         frame = encoded["result"]["frame_bits"]
+        words = [
+            (data_bytes[index] << 8) | data_bytes[index + 1]
+            for index in range(0, len(data_bytes) - 1, 2)
+        ]
+        steps = [(
+            "【发送端】按 16 位分段",
+            f"{len(words)} 段",
+            f"数据 {len(data_bytes)} 字节，每 2 字节一段\n" + "\n".join(
+                f"第 {index + 1} 段 0x{word:04X} = {word:016b}"
+                for index, word in enumerate(words)
+            ),
+        )]
+        total = 0
+        for index, word in enumerate(words):
+            raw = total + word
+            carry = raw >> 16
+            folded = (raw & 0xFFFF) + carry
+            steps.append((
+                f"【发送端】累加第 {index + 1} 段 0x{word:04X}",
+                f"0x{folded:04X}",
+                f"当前和 {total:016b} (0x{total:04X})\n"
+                f"+ 本段 {word:016b} (0x{word:04X})\n"
+                f"= {raw:017b} (0x{raw:05X})\n"
+                + (
+                    f"进位回卷 {raw & 0xFFFF:016b} + 1 = {folded:016b}"
+                    if carry else "无进位，保留低 16 位"
+                )
+                + f"\n当前和 0x{folded:04X}",
+            ))
+            total = folded
+        inverse = (~total) & 0xFFFF
+        steps.append((
+            "【发送端】取反得校验和",
+            f"0x{inverse:04X}",
+            f"反码和 {total:016b} (0x{total:04X})\n"
+            f"按位取反 {inverse:016b} (0x{inverse:04X})\n"
+            f"验算 {total:016b} + {inverse:016b} = 1111111111111111",
+        ))
+        steps.append((
+            "【发送端】组帧发送",
+            f"{len(frame)} 位",
+            f"帧 = 数据 {len(frame) - 16} 位 + 校验和 16 位\n"
+            f"校验和 {inverse:016b}",
+        ))
         return {
             "key": "inet",
             "data": data,
             "frame": frame,
             "check_indices": set(range(max(len(frame) - 16, 0), len(frame))),
-            "steps": self._algorithm_steps(
-                encoded, f"{len(data_bytes)} BYTE", "RFC 1071",
-                f"0x{encoded['result']['checksum']:04X}",
-            ),
+            "steps": steps,
         }
 
     def _crc_result(self, data, text=None):
@@ -851,7 +878,36 @@ class ChecksumView(tk.Frame):
             )
             steps[1] = (
                 title, value,
-                f"{source}；寄存器初值 0x{encoded['result']['init']:04X}。",
+                f"【发送端】{source}\n"
+                f"末尾补 16 个 0 腾出余数位置\n"
+                f"寄存器初值 0x{encoded['result']['init']:04X} = "
+                f"{encoded['result']['init']:016b}\n"
+                f"逐字节模 2 除（异或），共 {len(data) // 8} 个字节",
+            )
+        pattern = re.compile(
+            r"移入前 0x([0-9A-Fa-f]{4})，逐位模 2 除完后余数 = 0x([0-9A-Fa-f]{4})"
+        )
+        byte_bits = [data[index:index + 8] for index in range(0, len(data), 8)]
+        for index, bits in enumerate(byte_bits):
+            position = 2 + index
+            if position >= len(steps):
+                break
+            matched = pattern.search(steps[position][2])
+            if not matched:
+                continue
+            before = int(matched.group(1), 16)
+            after = int(matched.group(2), 16)
+            byte_value = int(bits, 2)
+            xored = before ^ (byte_value << 8)
+            steps[position] = (
+                steps[position][0],
+                f"0x{after:04X}",
+                f"寄存器 {before:016b} (0x{before:04X})\n"
+                f"字节 {bits} 左移 8 位后异或：\n"
+                f"{before:016b} ⊕ {byte_value:08b}00000000\n"
+                f"= {xored:016b} (0x{xored:04X})\n"
+                f"左移 8 次，最高位为 1 时异或 0x1021\n"
+                f"→ {after:016b} (0x{after:04X})",
             )
         return {
             "key": "crc",
@@ -865,16 +921,40 @@ class ChecksumView(tk.Frame):
     def _hamming_result(self, data):
         encoded = hamming.hamming_encode(data)
         frame = encoded["result"]["frame"]
-        steps = self._algorithm_steps(
-            encoded, f"{len(encoded['result']['blocks'])} GROUP",
-            encoded["result"]["blocks"][0]["codeword"], frame,
-        )
-        if len(steps) > 1:
-            title, value, _ = steps[1]
-            steps[1] = (
-                title, value,
-                f"按 p1、p2、p4 的覆盖范围进行偶校验，得到码字 {value}。",
-            )
+        mode = encoded["result"].get("mode", "even")
+        mode_name = "偶校验" if mode == "even" else "奇校验"
+        blocks = [frame[index:index + 7] for index in range(0, len(frame), 7)]
+        steps = [(
+            "【发送端】分组与位号",
+            f"{len(blocks)} 组",
+            "每 4 位数据分一组，编码成 7 位码字\n"
+            "位号 1 2 3 4 5 6 7\n"
+            "名称 p1 p2 d1 p4 d2 d3 d4\n"
+            "校验位在 1、2、4 位，数据位在 3、5、6、7 位",
+        )]
+        for index, code in enumerate(blocks):
+            p1, p2, d1, p4, d2, d3, d4 = code
+            count_p1 = int(d1) + int(d2) + int(d4)
+            count_p2 = int(d1) + int(d3) + int(d4)
+            count_p4 = int(d2) + int(d3) + int(d4)
+            steps.append((
+                f"【发送端】第 {index + 1} 组数据 {d1}{d2}{d3}{d4}",
+                f"码字 {code}",
+                f"位号 1 2 3 4 5 6 7\n"
+                f"名称 p1 p2 d1 p4 d2 d3 d4\n"
+                f"取值 ? ? {d1} ? {d2} {d3} {d4}\n"
+                f"p1 = {d1}⊕{d2}⊕{d4} = {p1}（{count_p1} 个 1，{mode_name}）\n"
+                f"p2 = {d1}⊕{d3}⊕{d4} = {p2}（{count_p2} 个 1，{mode_name}）\n"
+                f"p4 = {d2}⊕{d3}⊕{d4} = {p4}（{count_p4} 个 1，{mode_name}）\n"
+                f"码字 {code}",
+            ))
+        steps.append((
+            "【发送端】组帧",
+            f"{len(frame)} 位",
+            "各组码字依次拼接：\n"
+            + " ".join(blocks)
+            + f"\n整帧 {frame}",
+        ))
         check_indices = {
             block_start + parity_index
             for block_start in range(0, len(frame), 7)
@@ -882,6 +962,7 @@ class ChecksumView(tk.Frame):
         }
         return {
             "key": "hamming",
+            "mode": mode,
             "data": data,
             "frame": frame,
             "check_indices": check_indices,
@@ -968,20 +1049,13 @@ class ChecksumView(tk.Frame):
         self.receiver_data_color = color
         self._draw_receiver_data()
 
+        # 全部步骤完整保留，交给可滚动的步骤面板显示详细算式。
         encode_steps = self.current["steps"]
-        if len(encode_steps) > 3:
-            final_step = encode_steps[-1]
-            summary = final_step[2]
-            if scheme == "crc":
-                summary = (
-                    f"{len(self.current['data'])} 位数据 + 16 位 CRC → "
-                    f"{len(self.current['frame'])} 位发送帧。"
-                )
-            encode_steps = encode_steps[:2] + [(
-                "后续编码步骤", final_step[1], summary,
-            )]
-        self._render_steps(encode_steps + [outcome["step"]])
-        self.step_value_labels[3].configure(fg=color)
+        receiver_steps = list(outcome.get("steps") or [outcome["step"]])
+        all_steps = encode_steps + receiver_steps
+        self._render_steps(all_steps)
+        if self.step_value_labels:
+            self.step_value_labels[-1].configure(fg=color)
 
         # 记录纠错/重传信息，供逐步演示使用
         self._demo_corrected_frame = None
@@ -1001,24 +1075,50 @@ class ChecksumView(tk.Frame):
             self._demo_retransmitted = True
             self._demo_corrected_frame = self.current["frame"]
 
-        self._setup_demo(encode_steps + [outcome["step"]])
+        self._setup_demo(all_steps)
         if self._demo_corrected_frame:
             self._show_corrected_frame()
 
     def _check_parity(self):
         mode = self.current["mode"]
         mode_name = parity.MODE_NAMES[mode]
+        want = "偶数" if mode == "even" else "奇数"
         verdict = parity.parity_check(self.received_bits, mode)
         valid = verdict.get("ok", True) and not verdict.get("detected", False)
         message = verdict.get("message", "")
+        bits = self.received_bits
+        data_bits, parity_bit = bits[:-1], bits[-1:]
+        ones_all = bits.count("1")
+        ones_data = data_bits.count("1")
+        count_step = (
+            "【接收端】1. 数一数 1 的个数",
+            f"{ones_all} 个",
+            f"收到 {bits}\n"
+            f"前 {len(data_bits)} 位是数据 {data_bits}（{ones_data} 个 1）\n"
+            f"最后 1 位是校验位 {parity_bit}\n"
+            f"合计 {ones_data} + {parity_bit} = {ones_all} 个 1\n"
+            f"{mode_name}要求总数是{want}：{ones_all} 是"
+            f"{'偶' if ones_all % 2 == 0 else '奇'}数 → "
+            + ("满足，判为正确" if valid else "不满足，判为出错"),
+        )
         if valid:
+            steps = [
+                count_step,
+                (
+                    "【接收端】2. 取出数据",
+                    self.current["data"],
+                    f"校验通过后，去掉最后 1 位校验位\n"
+                    f"只保留前 {len(data_bits)} 位数据 → {self.current['data']}",
+                ),
+            ]
             return {
                 "title": "校验通过",
                 "color": COLOR_PASS,
                 "detail": message,
                 "extra": f"{mode_name}只能检错，无法定位或纠正错误位。",
                 "data": self.received_bits[:-1],
-                "step": ("接收端奇偶判定", "PASS", message),
+                "step": steps[-1],
+                "steps": steps,
             }
 
         # 一维校验只有 1 位校验信息：先枚举候选错误位，说明定位是否唯一；
@@ -1039,6 +1139,24 @@ class ChecksumView(tk.Frame):
             f"{locate_text}\n"
             f"候选不唯一 → 请求重传，恢复数据：{self.current['data']}"
         )
+        steps = [
+            count_step,
+            (
+                "【接收端】2. 尝试定位是哪一位错了",
+                step_value,
+                "办法：把每一位依次取反，看能不能让 1 的个数重新符合要求\n"
+                f"{locate_text}\n"
+                "一维奇偶校验只有 1 位校验信息，任何一位翻转都能凑成合法帧\n"
+                "所以只能知道“坏了”，说不出“坏在哪”",
+            ),
+            (
+                "【接收端】3. 请求重传并恢复",
+                self.current["data"],
+                f"检出错就丢弃这一帧，请发送端重发\n"
+                f"重传帧与原发送帧一致 → 取出前 {len(data_bits)} 位 → "
+                f"{self.current['data']}",
+            ),
+        ]
         return {
             "title": "检出错误，已请求重传",
             "color": COLOR_ERROR,
@@ -1046,7 +1164,8 @@ class ChecksumView(tk.Frame):
             "extra": extra,
             "data": self.current["data"],
             "retransmitted": True,
-            "step": ("候选定位与重传", step_value, extra),
+            "step": steps[-1],
+            "steps": steps,
         }
 
     def _check_matrix(self):
@@ -1070,11 +1189,37 @@ class ChecksumView(tk.Frame):
         )[:len(self.current["data"])]
         corrected_frame = "".join("".join(row) for row in output_grid)
 
+        mode = self.current["mode"]
+        want = "偶数" if mode == "even" else "奇数"
+        row_lines = []
+        bad_rows = []
+        for row in range(rows_count):
+            line = "".join(grid[row])
+            ones = line.count("1")
+            ok = (ones % 2 == 0) if mode == "even" else (ones % 2 == 1)
+            row_lines.append(
+                f"第 {row + 1} 行 {line}：{ones} 个 1 → {'正常' if ok else '异常'}"
+            )
+            if not ok:
+                bad_rows.append(row + 1)
+        col_lines = []
+        bad_cols = []
+        for column in range(cols_count + 1):
+            line = "".join(grid[row][column] for row in range(rows_count + 1))
+            ones = line.count("1")
+            ok = (ones % 2 == 0) if mode == "even" else (ones % 2 == 1)
+            col_lines.append(
+                f"第 {column + 1} 列 {line}：{ones} 个 1 → {'正常' if ok else '异常'}"
+            )
+            if not ok:
+                bad_cols.append(column + 1)
+
         if not detected:
             title = "校验通过"
             color = COLOR_PASS
             extra = "行、列校验全部通过，无需纠错。"
             step_value = "PASS"
+            judge = "所有行、所有列的 1 的个数都符合要求\n→ 判定没有出错"
         elif corrected:
             title = "错误已定位并纠正"
             color = COLOR_PASS
@@ -1086,12 +1231,42 @@ class ChecksumView(tk.Frame):
                 f"（{before} → {after}）\n纠错后帧：{corrected_frame}"
             )
             step_value = f"R{row + 1} · C{column + 1}"
+            judge = (
+                f"只有第 {row + 1} 行、第 {column + 1} 列同时异常\n"
+                f"行列交叉点 = 第 {row + 1} 行第 {column + 1} 列\n"
+                f"该位是 {before}，取反得 {after}\n"
+                f"翻转后行、列重新满足{want}要求，纠错完成"
+            )
         else:
             title = "检测到无法纠正的错误"
             color = COLOR_ERROR
             extra = "多位错误导致交叉点不唯一，只能检错，不能擅自纠正。"
             step_value = "UNCERTAIN"
+            judge = (
+                f"异常行 {len(bad_rows)} 个、异常列 {len(bad_cols)} 个\n"
+                "多位出错时交叉点不止一个，无法确定该改哪一位\n"
+                "只能检出错误并请求重传"
+            )
 
+        steps = [
+            (
+                "【接收端】1. 逐行数 1 的个数",
+                f"{len(bad_rows)} 行异常",
+                f"{'偶' if mode == 'even' else '奇'}校验：每行（含行校验位）的 1 的个数应为{want}\n"
+                + "\n".join(row_lines),
+            ),
+            (
+                "【接收端】2. 逐列数 1 的个数",
+                f"{len(bad_cols)} 列异常",
+                "每列（含列校验位）同样统计 1 的个数\n"
+                + "\n".join(col_lines),
+            ),
+            (
+                "【接收端】3. 行列交叉定位并纠错",
+                step_value,
+                judge,
+            ),
+        ]
         return {
             "title": title,
             "color": color,
@@ -1100,7 +1275,8 @@ class ChecksumView(tk.Frame):
             "data": data,
             "corrected": corrected,
             "corrected_frame": corrected_frame if corrected else None,
-            "step": ("接收端定位与纠错", step_value, message),
+            "step": steps[-1],
+            "steps": steps,
         }
 
     def _check_internet_checksum(self):
@@ -1111,14 +1287,62 @@ class ChecksumView(tk.Frame):
         sum_hex = verdict.get("result", {}).get("sum_hex")
         detail = message
         if sum_hex is not None:
-            detail += f" 接收反码和为 {sum_hex}，有效帧应为 0xFFFF。"
+            value = int(sum_hex, 16)
+            detail += (
+                f"\n【接收端】数据各段 + 校验和 反码相加\n"
+                f"和 {value:016b} ({sum_hex})"
+                + (" → 全 1，通过" if valid else " → 非全 1，帧出错")
+            )
+        # 接收端拆成三步讲给初学者：分段 → 逐段相加 → 看结果。
+        received_bytes = checksum.frame_bits_to_bytes(self.received_bits)
+        words = [
+            (received_bytes[index] << 8) | received_bytes[index + 1]
+            for index in range(0, len(received_bytes) - 1, 2)
+        ]
+        words_hex = [
+            f"第 {index + 1} 段 {word:016b} (0x{word:04X})"
+            for index, word in enumerate(words)
+        ]
+        running = 0
+        add_lines = []
+        for index, word in enumerate(words):
+            raw = running + word
+            carry = raw >> 16
+            folded = (raw & 0xFFFF) + carry
+            add_lines.append(
+                f"{running:016b} + {word:016b} = {raw:017b}"
+                + (f" → 回卷 {folded:016b}" if carry else "")
+            )
+            running = folded
+        steps = [
+            (
+                "【接收端】重新按 16 位分段",
+                f"{len(words)} 段",
+                "收到的数据连同最后的校验和一起分段：\n" + "\n".join(words_hex),
+            ),
+            (
+                "【接收端】反码累加（含校验和）",
+                f"0x{running:04X}",
+                "逐段相加，有进位就加回最低位：\n" + "\n".join(add_lines),
+            ),
+            (
+                "【接收端】看结果是否全 1",
+                sum_hex or "—",
+                f"最终和 {running:016b} (0x{running:04X})\n"
+                + (
+                    "全为 1 → 与发送端互补，数据完整，通过"
+                    if valid else "不全是 1 → 说明某段被改动，帧出错"
+                ),
+            ),
+        ]
         return {
             "title": "校验通过" if valid else "检测到传输错误",
             "color": COLOR_PASS if valid else COLOR_ERROR,
             "detail": detail,
             "extra": "仅用于检错，不能定位或纠正错误位。",
             "data": self.received_bits[:len(self.current["data"])],
-            "step": ("接收端反码求和", sum_hex or "—", detail),
+            "step": steps[2],
+            "steps": steps,
         }
 
     def _check_crc(self):
@@ -1131,15 +1355,53 @@ class ChecksumView(tk.Frame):
         message = verdict.get("message", "")
         remainder_hex = verdict.get("result", {}).get("remainder_hex")
         detail = message
+        data_length = len(self.current["data"])
         if remainder_hex is not None:
-            detail += f" 接收余数为 {remainder_hex}。"
+            value = int(remainder_hex, 16)
+            detail += (
+                f"\n【接收端】整帧 {len(self.received_bits)} 位 ÷ 0x1021\n"
+                f"余数 {value:016b} ({remainder_hex})"
+                + (" → 全 0，通过" if valid else " → 非 0，帧损坏")
+            )
+        received_data = self.received_bits[:data_length]
+        received_crc = self.received_bits[data_length:]
+        remainder_value = int(remainder_hex, 16) if remainder_hex else 0
+        # 接收端拆成三步讲给初学者：拆帧 → 再除一次 → 看余数。
+        steps = [
+            (
+                "【接收端】1. 把帧拆回两段",
+                f"{data_length} + {len(received_crc)} 位",
+                f"前 {data_length} 位是原始数据\n"
+                f"后 {len(received_crc)} 位是发送端附上的 CRC\n"
+                f"收到的 CRC = {received_crc}",
+            ),
+            (
+                "【接收端】2. 整帧再做一次模 2 除法",
+                f"{len(self.received_bits)} 位 ÷ 0x1021",
+                "接收端不“反向解码”，而是把「数据 + CRC」整体\n"
+                "当作被除数，再除以同一个多项式 0x1021\n"
+                "规则和发送端一模一样：最高位为 1 就异或 0x1021\n"
+                "数据没被改动时，整帧除完的余数应为全 0",
+            ),
+            (
+                "【接收端】3. 看余数判断对错",
+                remainder_hex or "—",
+                f"余数 = {remainder_value:016b} (0x{remainder_value:04X})\n"
+                + (
+                    "余数为全 0 → 说明数据没被改动，校验通过"
+                    if valid else "余数非 0 → 数据在传输中被改动，判为损坏"
+                )
+                + "\nCRC 只能发现错误，不能定位，只能请求重传",
+            ),
+        ]
         return {
             "title": "余数为零，通过" if valid else "余数非零，帧损坏",
             "color": COLOR_PASS if valid else COLOR_ERROR,
             "detail": detail,
             "extra": "CRC 能检测常见传输错误，但本页面不执行纠错。",
-            "data": self.received_bits[:len(self.current["data"])],
-            "step": ("接收端计算余数", remainder_hex or "—", detail),
+            "data": self.received_bits[:data_length],
+            "step": steps[2],
+            "steps": steps,
         }
 
     def _check_hamming(self):
@@ -1171,6 +1433,60 @@ class ChecksumView(tk.Frame):
             extra = "点击上方接收帧的任意位，可观察定位与纠错结果。"
 
         step_text = f"hamming_decode 返回综合症 {syndrome}；{message}"
+        # 接收端逐组展开校验方程，两组及以上时也全部分析。
+        if syndrome is not None and self.received_bits:
+            mode = self.current.get("mode", "even")
+            mode_name = "偶校验" if mode == "even" else "奇校验"
+            want = "偶数" if mode == "even" else "奇数"
+            lines = [
+                f"【接收端】{mode_name}：每组包含校验位后，1 的个数应为{want}",
+            ]
+            corrected_blocks = [
+                corrected_frame[start:start + 7]
+                for start in range(0, len(corrected_frame), 7)
+            ]
+            for block_index in range(len(self.received_bits) // 7):
+                received_block = self.received_bits[block_index * 7:block_index * 7 + 7]
+                if len(received_block) < 7:
+                    break
+                b1, b2, b3, b4, b5, b6, b7 = received_block
+                s1 = int(b1) ^ int(b3) ^ int(b5) ^ int(b7)
+                s2 = int(b2) ^ int(b3) ^ int(b6) ^ int(b7)
+                s4 = int(b4) ^ int(b5) ^ int(b6) ^ int(b7)
+                value = s4 * 4 + s2 * 2 + s1
+                count1 = sum(int(bit) for bit in (b1, b3, b5, b7))
+                count2 = sum(int(bit) for bit in (b2, b3, b6, b7))
+                count4 = sum(int(bit) for bit in (b4, b5, b6, b7))
+                lines.append("")
+                lines.append(
+                    f"第 {block_index + 1} 组收到 {received_block}"
+                    f"（共 {received_block.count('1')} 个 1）"
+                )
+                lines.append(
+                    f"s1 = {b1}⊕{b3}⊕{b5}⊕{b7} = {s1}"
+                    f"（{count1} 个 1，{mode_name}应{want}）"
+                )
+                lines.append(
+                    f"s2 = {b2}⊕{b3}⊕{b6}⊕{b7} = {s2}"
+                    f"（{count2} 个 1，{mode_name}应{want}）"
+                )
+                lines.append(
+                    f"s4 = {b4}⊕{b5}⊕{b6}⊕{b7} = {s4}"
+                    f"（{count4} 个 1，{mode_name}应{want}）"
+                )
+                if value:
+                    before = received_block[value - 1]
+                    block = corrected_blocks[block_index] if block_index < len(corrected_blocks) else received_block
+                    after = block[value - 1] if len(block) == 7 else before
+                    lines.append(
+                        f"伴随式 {s4}{s2}{s1} = {value} → 第 {value} 位出错，{before}→{after}"
+                    )
+                else:
+                    lines.append("伴随式 000 = 0 → 无错误")
+            lines.append("")
+            lines.append("纠错后帧 " + corrected_frame)
+            lines.append("取每组第 3/5/6/7 位 → " + restored_data)
+            step_text = "\n".join(lines)
         return {
             "title": title,
             "color": COLOR_PASS if ok else COLOR_ERROR,
@@ -1196,7 +1512,7 @@ class ChecksumView(tk.Frame):
         self._corrected_fixed = set()
         self._reveal_corrected = False
         self.demo_player = StepPlayer(self, interval=900)
-        self.demo_player.pack(fill="x", padx=24, pady=(0, 10))
+        self.demo_player.pack(fill="x", padx=24, pady=(0, 6))
 
     def _setup_demo(self, steps):
         """重新装载四步计算过程，并清空卡片等待逐步展示。"""
@@ -1235,6 +1551,7 @@ class ChecksumView(tk.Frame):
         visible = 0 if index < 0 else min(index + 1, total)
         self._render_steps(self._demo_steps[:visible])
         self._highlight_step_cards(min(index, total - 1) if index >= 0 else -1)
+        self._scroll_to_step(min(index, visible - 1) if index >= 0 else -1)
         error_index = getattr(self, "_demo_error_index", None)
         if index < total:
             self._demo_focus = self._step_focus(index)
@@ -1597,7 +1914,14 @@ class ChecksumView(tk.Frame):
         bit_font_size = 10 if cell_width >= 12 else 8
         total_width = cell_width * count + gap * (count - 1)
         start_x = max((width - total_width) / 2, 4)
-        box_height = 25 if show_positions else 24
+        # 根据画布实际高度计算位块与下标位置，避免下标被底边裁掉。
+        canvas_height = max(canvas.winfo_height(), 30)
+        if show_positions:
+            box_height = max(min(25, canvas_height - 18), 14)
+            label_y = 2 + box_height + 6
+        else:
+            box_height = max(min(24, canvas_height - 4), 16)
+            label_y = 0
 
         for index, bit in enumerate(bits):
             x1 = start_x + index * (cell_width + gap)
@@ -1629,7 +1953,7 @@ class ChecksumView(tk.Frame):
                 )
             if show_positions:
                 canvas.create_text(
-                    (x1 + x2) / 2, 38, text=str(index + 1),
+                    (x1 + x2) / 2, label_y, text=str(index + 1),
                     fill="#A0AEC0", font=("Segoe UI", 7), tags=(tag,),
                 )
             if interactive:
@@ -1650,21 +1974,95 @@ class ChecksumView(tk.Frame):
 
         return re.sub(r"[01]{17,}", replace, text)
 
+    def _on_step_inner_configure(self, event=None):
+        self.step_canvas.configure(scrollregion=self.step_canvas.bbox("all"))
+
+    def _on_step_canvas_configure(self, event):
+        self.step_canvas.itemconfigure(self._step_window, width=event.width)
+
+    def _on_step_wheel(self, event):
+        self.step_canvas.yview_scroll(int(-event.delta / 120), "units")
+
+    def _scroll_to_step(self, index):
+        """把当前步骤卡滚动到可视区域，便于逐步演示时对照。"""
+        if not self.step_cards or index < 0 or index >= len(self.step_cards):
+            return
+        self.step_inner.update_idletasks()
+        card = self.step_cards[index]
+        total = max(self.step_inner.winfo_height(), 1)
+        top = card.winfo_y()
+        bottom = top + card.winfo_height()
+        canvas_height = max(self.step_canvas.winfo_height(), 1)
+        view_top = self.step_canvas.canvasy(0)
+        if top < view_top or bottom > view_top + canvas_height:
+            self.step_canvas.yview_moveto(max(0.0, (top - 8) / total))
+
     def _render_steps(self, steps):
-        for index in range(4):
-            if index < len(steps):
-                title, value, description = steps[index]
-                self.step_title_labels[index].configure(text=title)
-                self.step_value_labels[index].configure(
-                    text=self._shorten_bit_runs(value, 22),
-                )
-                self.step_description_labels[index].configure(
-                    text=self._shorten_bit_runs(description),
-                )
-            else:
-                self.step_title_labels[index].configure(text="等待计算")
-                self.step_value_labels[index].configure(text="—")
-                self.step_description_labels[index].configure(text="")
+        """按可见步骤重建卡片列表，完整展示每一步的算式与中间结果。"""
+        for child in self.step_inner.winfo_children():
+            child.destroy()
+        self.step_cards = []
+        self.step_title_labels = []
+        self.step_value_labels = []
+        self.step_description_labels = []
+        colors = ("#6366F1", COLOR_PRIMARY, "#0891B2", COLOR_PASS)
+        if not steps:
+            placeholder = tk.Label(
+                self.step_inner,
+                text="生成发送帧后，这里会逐步展开每一步的算式、代入的数字与结果。",
+                bg=COLOR_BACKGROUND, fg="#94A3B8", font=FONT_NORMAL, anchor="w",
+            )
+            placeholder.pack(fill="x", padx=4, pady=14)
+            placeholder.bind("<MouseWheel>", self._on_step_wheel)
+            return
+        for index, (title, value, description) in enumerate(steps):
+            color = colors[index % len(colors)]
+            card = tk.Frame(
+                self.step_inner, bg="#FFFFFF",
+                highlightbackground="#D5DDE9", highlightthickness=1,
+            )
+            card.pack(fill="x", pady=(0, 8))
+            tk.Frame(card, bg=color, height=3).pack(fill="x")
+
+            header = tk.Frame(card, bg="#FFFFFF")
+            header.pack(fill="x", padx=12, pady=(6, 2))
+            tk.Label(
+                header, text=f"{index + 1:02d}", bg=color, fg="#FFFFFF",
+                font=("Segoe UI", 10, "bold"), width=3, pady=1,
+            ).pack(side="left")
+            step_title = tk.Label(
+                header, text=title, bg="#FFFFFF", fg="#263248",
+                font=(FONT_FAMILY, 13, "bold"), anchor="w",
+            )
+            step_title.pack(side="left", padx=(8, 0))
+
+            step_value = tk.Label(
+                card, text=self._shorten_bit_runs(value, 26), bg="#F8FAFC",
+                fg=color, font=("Consolas", 12, "bold"), anchor="w",
+                padx=8, pady=3, justify="left",
+            )
+            step_value.pack(fill="x", padx=12, pady=(2, 3))
+            multiline = "\n" in description
+            step_desc = tk.Label(
+                card,
+                text=description if multiline else self._shorten_bit_runs(description),
+                bg="#FFFFFF", fg="#3B4A5E",
+                font=("Consolas", 11) if multiline else (FONT_FAMILY, 12),
+                justify="left", anchor="nw", width=1, wraplength=520,
+            )
+            step_desc.pack(fill="x", padx=12, pady=(0, 8))
+            card.bind(
+                "<Configure>",
+                lambda event, label=step_desc: label.configure(
+                    wraplength=max(event.width - 26, 220),
+                ),
+            )
+            self.step_cards.append(card)
+            self.step_title_labels.append(step_title)
+            self.step_value_labels.append(step_value)
+            self.step_description_labels.append(step_desc)
+            for widget in (card, header, step_title, step_value, step_desc):
+                widget.bind("<MouseWheel>", self._on_step_wheel)
 
     def _clear_results(self):
         self.current = None
