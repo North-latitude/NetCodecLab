@@ -3,7 +3,7 @@
 > 计算机网络综合实验 · 计算机科学基础概念可视化
 > 把「字符 → 位流 → 加校验位 → 传输出错 → 被谁发现」这条链路一步步画出来。
 >
-> **仓库地址**：<https://github.com/North-latitude/NetCodecLab>（GitHub，本项目未使用 Gitee）
+> **仓库地址**：<https://github.com/North-latitude/NetCodecLab>
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#运行环境)
 [![License](https://img.shields.io/badge/License-MIT-16A34A)](LICENSE)
