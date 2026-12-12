@@ -2,6 +2,8 @@
 
 > 计算机网络综合实验 · 计算机科学基础概念可视化
 > 把「字符 → 位流 → 加校验位 → 传输出错 → 被谁发现」这条链路一步步画出来。
+>
+> **仓库地址**：<https://github.com/North-latitude/NetCodecLab>（GitHub，本项目未使用 Gitee）
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](#运行环境)
 [![License](https://img.shields.io/badge/License-MIT-16A34A)](LICENSE)
@@ -246,6 +248,21 @@ main（受保护，只能通过 PR 合入）
 | #9 | `docs/leader-handover` | README、AI 记录、冲突演练记录 | 已合并 ✅ |
 | #10 | `feature/encoding` | 字符编码拆解、进制竖式、信道模拟与批量对比 | 已合并 ✅ |
 | #11 | `feat/ui` | 主窗口、主题与公共控件、三个页面（与 #10 在 `app/core/` 上**产生冲突**） | 冲突已解决后合并 ✅ |
+| #12 | `docs/sync-progress` | README 进度、测试数量与窗口尺寸对齐实际 | 已合并 ✅ |
+| #13 | `docs/readme-roles` | README 分工调整，README 改由组长负责 | 已合并 ✅ |
+| #14 | `feat/ui` | 修正奇校验缺失、进制竖式与批量实验（再次与 `app/core/` 冲突） | 冲突已解决后合并 ✅ |
+| #15 | `fix/base-convert` | 进制换算恢复 2 / 8 / 10 / 16 任意互转 | 已合并 ✅ |
+| #16 | `test/self-check` | 新增全功能自查脚本 `tools/self_check.py`（32 项） | 已合并 ✅ |
+| #17 | `main` → `feature/encoding` | 分支方向开反（把 main 合回功能分支） | 已关闭，内容均已在 main |
+| #18 | `docs/encoding-log` | AI 记录补充 04–06（周恩旭） | 已合并 ✅ |
+| #19 | `feature/docs` | 功能测试截图 + AI 记录 07–12 + `docs/test-report.md` | 冲突已解决后合并 ✅ |
+| #20 | `feat/ui` | 三页加入逐步演示控制条（上一步 / 下一步 / 自动播放） | 已合并 ✅ |
+| #21 | `feat/ui` | 校验页矩阵化与术语说明，信道页矩阵与编号调整 | 已合并 ✅ |
+| #22 | `feat/ui` | 计算步骤细节展开：汉明码逐组伴随式、CRC 三步判定 | 已合并 ✅ |
+| #23 | `feature/docs` | 验收截图更新为当前界面（`T-01` ~ `T-11-2`） | 已合并 ✅ |
+
+> 共 23 个 Pull Request：22 个合并、1 个（#17）因方向错误关闭。合并后删除对应分支，`main` 始终受保护。
+
 
 
 ---
